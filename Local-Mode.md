@@ -1,14 +1,10 @@
----
-title: Local Mode
----
-
 # How to Run SpaceConverter in Local Mode (Local Means Local Rendering)
 
-In the section [Command-Line Usage](usage-guide/how-to-use#command-line-usage), you can find all parameters for launching the application.
+In the section [Command-Line Usage](how-to-use#command-line-usage), you can find all parameters for launching the application.
 
 If neither `--info` nor `--export-data` is specified, **SpaceConverter** will start and begin listening on a port defined by the `--port` parameter (default is `7000`).
 
-After launching Blender with the Space addon (see [**BSpace**](usage-guide/bspace)), go to the 3D Viewport, where the `BSPACE` panel is located.
+After launching Blender with the Space addon (see [**BSpace**](bspace)), go to the 3D Viewport, where the `BSPACE` panel is located.
 
 If **SpaceConverter** is running on a remote cluster with login nodes, you first need to create an SSH tunnel using the command:
 
