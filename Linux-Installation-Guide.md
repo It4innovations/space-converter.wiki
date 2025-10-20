@@ -193,4 +193,4 @@ Compiles and installs the application using 32 parallel jobs for speed.
 - If needed, you can switch to Debug or Release mode by changing `CMAKE_BUILD_TYPE`.
 - Commented-out lines in the script show alternative library options and debug options.
 - You can remove the build folder with `rm -rf` before re-building to ensure a clean state.
-- After installation, see the [How to Use](usage-guide/how-to-use) for execution instructions.
+- After installation, see the [How to Use](how-to-use) for execution instructions.
