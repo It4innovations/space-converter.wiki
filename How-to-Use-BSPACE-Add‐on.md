@@ -1,11 +1,6 @@
 # BSPACE Blender Add-on: UI Guide
 
 ## Download and Install BSpace Addon for Blender 4.X
-
-To download the BSpace addon for Blender, use the following link:
-
-Download BSpace Addon: `bspace.zip`
-
 ### Installation Steps
 
 1. **Download the Addon:**
