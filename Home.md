@@ -34,4 +34,4 @@ This work was also supported by the Ministry of Education, Youth and Sports of t
 
 ---
 
-Explore the [Installation Guide](installation-guide/linux-installation), [Usage Guide](usage-guide/how-to-use), and [Developer Guide](developer-guide/development-setup) to get started.
+Explore the [Installation Guide](installation-guide), [Usage Guide](usage-guide), and [Developer Guide](developer-guide) to get started.
