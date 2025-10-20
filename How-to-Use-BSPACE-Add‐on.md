@@ -1,25 +1,10 @@
----
-title: How to Use BSPACE Add-on
----
-
-
-
-
-
-
-
-
-
-
-
-
 # BSPACE Blender Add-on: UI Guide
 
 ## Download and Install BSpace Addon for Blender 4.X
 
 To download the BSpace addon for Blender, use the following link:
 
-[Download BSpace Addon](https://code.it4i.cz/blender/space_converter/-/blob/dev/blender_addons/bspace.zip?ref_type=heads)
+Download BSpace Addon: `bspace.zip`
 
 ### Installation Steps
 
