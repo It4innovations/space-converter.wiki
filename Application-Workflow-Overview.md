@@ -1,5 +1,5 @@
 ---
-title: Application Workflow Overview
+Application Workflow Overview
 ---
 
 In this section, we describe two modes (Local, Remote) for running the **SpaceConverter** application. The main difference between the modes is that in the Remote mode, the Cycles renderer runs on a remote system, such as a cluster.
