@@ -193,4 +193,4 @@ Builds and installs the application using 1 thread (you can increase the `-j` va
 
 - Adjust library versions or paths if your local setup differs.
 - If errors occur during OpenMP linking on macOS, double-check the libomp path and CMake variables.
-- After installation, see the [How to Use](how-to-use) for execution instructions.
+- After installation, see the [How to Use](usage-guide) for execution instructions.
