@@ -1,16 +1,8 @@
----
-title: Remote Mode
----
-
-
-
-
-
 # How to Run SpaceConverter in Remote Mode (Remote Means Remote Rendering)
 
-This mode is similar to running **SpaceConverter** in Local mode — see [Local Mode](developer-guide/application_workflow_overview/local_mode).
+This mode is similar to running **SpaceConverter** in Local mode — see [Local Mode](local_mode).
 
-The key difference is that Remote mode also utilizes the remote **CyclesPhi** renderer (see [CyclesPhi repository](https://code.it4i.cz/raas/cyclesphi.git)), which includes an extension for communication with both **BSpace** and **SpaceConverter**.
+The key difference is that Remote mode also utilizes the remote **CyclesPhi** renderer (see [CyclesPhi repository](https://github.com/It4innovations/cyclesphi.git)), which includes an extension for communication with both **BSpace** and **SpaceConverter**.
 
 ## Step 1: Start **SpaceConverter** on a Remote Node
 
@@ -52,7 +44,7 @@ After installing the **CyclesPhi** addon:
 
 In remote mode, rendering is based on a special `BBOX` object that holds the current material/shader mapping. While materials can be modified interactively, you must first assign the chosen material to the `BBOX` in the **CyclesPhi** renderer section. Once assigned, the material is sent to the remote **CyclesPhi** instance for rendering.
 
-For more detailed information on the remote mode workflow, see the section below. Additional documentation about **CyclesPhi** with the Space extension is available [CyclesPhi Wiki](https://code.it4i.cz/raas/cyclesphi/-/wikis/home).
+For more detailed information on the remote mode workflow, see the section below. Additional documentation about **CyclesPhi** with the Space extension is available [CyclesPhi Wiki](https://github.com/It4innovations/cyclesphi/-/wikis/home).
 
 # Remote Mode Overview
 
@@ -66,7 +58,7 @@ Once loaded, the data proceeds to the Voxelization stage, where each node conver
 
 After reduction, the data enters the Conversion stage, where it is transformed into the NanoVDB format for portability and rendering. This converted data is then transmitted via TCP to the next stage of the pipeline.
 
-On the User PC, the workflow includes several components designed to enable visualization, GUI interaction, and rendering. The GUI component, using a tool called [**BSpace**](usage-guide/bspace), allows the user to explore the data interactively. At the same time, a Shader Editor—enhanced by an **XMLMaterial** addon—lets users design and export rendering shaders in XML format (see [CyclesPhi:XMLMaterial Wiki](https://code.it4i.cz/raas/cyclesphi/-/wikis/usage-guide/xmlmaterial_addon)).
+On the User PC, the workflow includes several components designed to enable visualization, GUI interaction, and rendering. The GUI component, using a tool called [**BSpace**](usage-guide/bspace), allows the user to explore the data interactively. At the same time, a Shader Editor—enhanced by an **XMLMaterial** addon—lets users design and export rendering shaders in XML format (see [CyclesPhi:XMLMaterial Wiki](https://github.com/It4innovations/-/wikis/usage-guide/xmlmaterial_addon)).
 
 The **BSpace** extension of **CyclesPhi** acts as a bridge between the GUI and rendering systems, sending both the volume data (from the HPC cluster) and the user-defined shader (XML) to a remote rendering service over TCP.
 
