@@ -1,10 +1,3 @@
----
-title: MacOS Installation
----
-
-
-
-
 # Setting Up the SpaceConverter Directory Structure
 
 Follow these steps to set up the necessary directory structure and clone the SpaceConverter repository. 
