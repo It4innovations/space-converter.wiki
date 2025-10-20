@@ -202,4 +202,4 @@ copy %CYCLES_DIR_LIB%\tbb\bin\*.dll %output%\bin
 - You may modify the CMake generator (`-G`) if you're using a non-default Visual Studio version.
 - The Boost `.lib` filenames might need adjustment depending on your Boost version and compiler.
 - If you receive errors related to missing DLLs when running the app, verify that the copied `.dll` files are present in `output\bin`.
-- After installation, see the [How to Use](usage-guide/how-to-use) for execution instructions.
+- After installation, see the [How to Use](usage-guide) for execution instructions.
