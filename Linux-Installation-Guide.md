@@ -25,7 +25,7 @@ Navigate to the `src` directory, clone the SpaceConverter repository, and initia
 
 ```bash
 cd src
-git clone https://code.it4i.cz/blender/space_converter.git
+git clone https://github.com/It4innovations/space-converter.git
 cd space_converter
 ```
 
