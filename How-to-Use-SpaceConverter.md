@@ -1,8 +1,3 @@
----
-title: How to Use SpaceConverter
----
-
-
 # Running the SpaceConverter Application
 
 This guide explains how to run the **SpaceConverter** application using MPI. 
