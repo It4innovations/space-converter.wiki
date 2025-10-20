@@ -9,6 +9,6 @@
 - [How to Use SpaceConverter](How-to-Use-SpaceConverter)
 - [How to Use BSPACE](How-to-Use-BSPACE-Add‐on)
 
-[**Application Workflow Overview**](application_workflow_overview)
+[**Application Workflow Overview**](Application-Workflow-Overview)
 - [Local Mode](local_mode)
 - [Remote Mode](remote_mode)
