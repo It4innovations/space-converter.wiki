@@ -163,7 +163,7 @@ srun -n 16 ${ROOT_DIR}/install/space_converter/bin/space_converter --data-type G
 **macOS**:
 
 ```bash
-export DYLD_LIBRARY_PATH=${CYCLES_DIR_LIB}/openvdb/lib:${CYCLES_DIR_LIB}/tbb/lib:${ROOT_DIR}/install/openmp/release/usr/local/lib:$DYLD_LIBRARY_PATH
+export DYLD_LIBRARY_PATH=${CYCLES_DIR_LIB}/openvdb/lib:${CYCLES_DIR_LIB}/tbb/lib:$(brew --prefix libomp)/lib:$DYLD_LIBRARY_PATH
 mpirun -n 4 ${ROOT_DIR}/install/space_converter_macos/bin/space_converter --data-type GADGET_SIMPLE \
     --gadget-file ${ROOT_DIR}/data/snap_081 --grid-dim 100 --output-path ${ROOT_DIR}/out --port 5000
 ```
