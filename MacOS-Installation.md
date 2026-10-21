@@ -1,196 +1,84 @@
-# Setting Up the SpaceConverter Directory Structure
+# macOS Installation
 
-Follow these steps to set up the necessary directory structure and clone the SpaceConverter repository. 
+These steps build SpaceConverter on macOS with Apple Silicon. They follow [`scripts/space_converter/macos/build.sh`](https://github.com/It4innovations/space-converter/blob/main/scripts/space_converter/macos/build.sh) and [`run.sh`](https://github.com/It4innovations/space-converter/blob/main/scripts/space_converter/macos/run.sh).
 
-### 1. Create the main directory
-
-First, create the main directory for the SpaceConverter project and navigate into it:
+## 1. Directory layout and source
 
 ```bash
-mkdir ~/space_converter
-cd ~/space_converter
-```
-
-### 2. Create subdirectories
-
-Inside the main directory, create the following subdirectories: `src`, `build`, `install`, `data`, and `out`:
-
-```bash
+mkdir -p ~/space_converter && cd ~/space_converter
 mkdir -p src build install data out
-```
-
-### 3. Clone the SpaceConverter repository
-
-Navigate to the `src` directory, clone the SpaceConverter repository, and initialize its submodules:
-
-```bash
 cd src
-git clone https://github.com/It4innovations/space-converter.git
-cd space_converter
+git clone --recursive https://github.com/It4innovations/space-converter.git
 ```
 
-These steps will set up the directory structure and clone the necessary code to start working on the SpaceConverter project.
+## 2. Prerequisites
 
----
-
-# macOS Installation Guide
-
-This guide explains how to build the **SpaceConverter** application on macOS (Apple Silicon). The following steps are based on the `scripts/macos/build.sh` script.
-
----
-
-## Prerequisites
-
-Before starting, make sure you have:
-
-* CMake
-* CLANG
-* OpenMPI
-* OpenVDB
-  * External libraries (Blender Cycles)
-  * or own build of OpenVDB with c-blosc, tbb, boost  
-
-First, make sure the following tools are installed via [Homebrew](https://brew.sh):
+Install the tools with [Homebrew](https://brew.sh):
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-brew install gcc
-brew install open-mpi
-brew install git
-brew install git-lfs
-brew install cmake
-
-source ~/.zprofile
+brew install cmake open-mpi git git-lfs
 ```
 
-More information about installing openmp without Homebrew can be found here: [mac.r-project](https://mac.r-project.org/openmp).
+Apple Clang has no OpenMP runtime of its own. The build script uses the `libomp` build from [mac.r-project.org/openmp](https://mac.r-project.org/openmp): download the release that matches your Xcode Clang and unpack it into `~/space_converter/install/openmp/release`, so that `install/openmp/release/usr/local/lib/libomp.dylib` exists.
 
-### External libraries (Blender Cycles)
+### Blender libraries (OpenVDB, TBB, Boost)
 
 ```bash
 cd ~/space_converter/install
-git clone -b blender-v4.2-release https://projects.blender.org/blender/lib-macos_arm64.git
+git lfs clone -b blender-v4.5-release https://projects.blender.org/blender/lib-macos_arm64.git
 ```
 
-This command clones the specified branch (`blender-v4.2-release`) of the repository into a new directory named `lib-macos_arm64`.
+Set `OPENVDB_VERSION` below to the major version of the OpenVDB in these libraries (see `openvdb/include/openvdb/version.h`; 12 for Blender 4.5).
 
----
-
-## Build Instructions
-
-### 1. Set the root and library paths
+## 3. Configure
 
 ```bash
+cd ~/space_converter
 ROOT_DIR=${PWD}
-CYCLES_DIR_LIB=${lib_dir}/lib-macos_arm64/
-```
-
-- `ROOT_DIR` sets the current directory as the root.
-- `CYCLES_DIR_LIB` points to where third-party precompiled libraries are stored.
-
-### 2. Define paths for output and source
-
-```bash
 lib_dir=${ROOT_DIR}/install
+CYCLES_DIR_LIB=${lib_dir}/lib-macos_arm64
 output=${ROOT_DIR}/install/space_converter_macos
-src=${ROOT_DIR}/src
-```
 
-These paths define:
-- `lib_dir`: where to install dependencies (unused in this build but needed for OpenMP config).
-- `output`: installation target for SpaceConverter.
-- `src`: location of the source code.
-
-### 3. Create the build directory
-
-```bash
-mkdir ${ROOT_DIR}/build/space_converter_macos
+mkdir -p ${ROOT_DIR}/build/space_converter_macos
 cd ${ROOT_DIR}/build/space_converter_macos
-```
 
-Creates and navigates to a fresh build directory.
-
-### 4. Define CMake options
-
-Start with the source path:
-
-```bash
-make_d="${src}/space_converter"
-```
-
-Add include and library paths:
-
-```bash
-make_d="${make_d} -DTBB_INCLUDE_DIRS=${CYCLES_DIR_LIB}/tbb/include"
-make_d="${make_d} -DOPENVDB_INCLUDE_DIRS=${CYCLES_DIR_LIB}/openvdb/include"
-make_d="${make_d} -DOPENVDB_LIBRARIES=${CYCLES_DIR_LIB}/openvdb/lib/libopenvdb.dylib;${CYCLES_DIR_LIB}/tbb/lib/libtbb.dylib"
-make_d="${make_d} -DOPENVDB_VERSION=11"
-```
-
-These link to OpenVDB and TBB, essential for volumetric rendering.
-
-```bash
-make_d="${make_d} -DZSTD_LIBRARIES=${CYCLES_DIR_LIB}/zstd/lib/libzstd.a"
-```
-
-Links the Zstandard compression library.
-
-```bash
-make_d="${make_d} -DBOOST_INCLUDE_DIRS=${CYCLES_DIR_LIB}/boost/include"
-```
-
-Adds Boost headers (libraries can be added as needed).
-
-### 5. Set simulation options
-
-```bash
-make_d="${make_d} -DGADGET_READ_ID=OFF"
-make_d="${make_d} -DGADGET_MAX_HSML=ON"
-```
-
-- `GADGET_READ_ID=OFF`: disables reading particle IDs.
-- `GADGET_MAX_HSML=ON`: enables maximum number of reading values for GADGET data (see `iofields::IO_HSML` in gadget source code).
-
-
-These control how GADGET simulation data is interpreted.
-
-### 6. Define build type and install prefix
-
-```bash
-make_d="${make_d} -DCMAKE_BUILD_TYPE=RelWithDebInfo"
-make_d="${make_d} -DCMAKE_INSTALL_PREFIX=${output}"
-```
-
-- `RelWithDebInfo` is used to optimize while preserving debugging info.
-- `CMAKE_INSTALL_PREFIX` sets the install destination.
-
-### 7. Run CMake with OpenMP support
-
-```bash
-cmake \
+cmake ${ROOT_DIR}/src/space-converter \
     -DCMAKE_C_FLAGS="-Xclang -fopenmp" \
     -DCMAKE_CXX_FLAGS="-Xclang -fopenmp" \
-    -DOpenMP_C_FLAGS="-I$lib_dir/openmp/release/usr/local/include" \
-    -DOpenMP_CXX_FLAGS="-I$lib_dir/openmp/release/usr/local/include" \
+    -DOpenMP_C_FLAGS="-I${lib_dir}/openmp/release/usr/local/include" \
+    -DOpenMP_CXX_FLAGS="-I${lib_dir}/openmp/release/usr/local/include" \
     -DOpenMP_C_LIB_NAMES="omp" \
     -DOpenMP_CXX_LIB_NAMES="omp" \
-    -DOpenMP_omp_LIBRARY="$lib_dir/openmp/release/usr/local/lib/libomp.dylib" \
-    ${make_d}
+    -DOpenMP_omp_LIBRARY="${lib_dir}/openmp/release/usr/local/lib/libomp.dylib" \
+    -DTBB_INCLUDE_DIRS=${CYCLES_DIR_LIB}/tbb/include \
+    -DOPENVDB_INCLUDE_DIRS=${CYCLES_DIR_LIB}/openvdb/include \
+    "-DOPENVDB_LIBRARIES=${CYCLES_DIR_LIB}/openvdb/lib/libopenvdb.dylib;${CYCLES_DIR_LIB}/tbb/lib/libtbb.dylib" \
+    -DOPENVDB_VERSION=12 \
+    -DZSTD_LIBRARIES=${CYCLES_DIR_LIB}/zstd/lib/libzstd.a \
+    -DBOOST_INCLUDE_DIRS=${CYCLES_DIR_LIB}/boost/include \
+    -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DCMAKE_INSTALL_PREFIX=${output}
 ```
 
-This configures CMake for macOS with explicit flags for enabling OpenMP, which is not always enabled by default on Apple Clang (see [mac.r-project](https://mac.r-project.org/openmp)).
+The `OpenMP_*` and `-Xclang -fopenmp` flags make Apple Clang use the downloaded `libomp`. Optional readers are enabled as on Linux (see [Linux Installation](Linux-Installation#4-configure)); GPU acceleration is not available on macOS.
 
-### 8. Build and install
+## 4. Build and install
 
 ```bash
-make -j 1 install
+make -j 8 install
 ```
 
-Builds and installs the application using 1 thread (you can increase the `-j` value based on your CPU).
+## 5. Run
 
----
+```bash
+export DYLD_LIBRARY_PATH=${CYCLES_DIR_LIB}/openvdb/lib:${CYCLES_DIR_LIB}/tbb/lib:${lib_dir}/openmp/release/usr/local/lib:${CYCLES_DIR_LIB}/boost/lib:$DYLD_LIBRARY_PATH
+mpirun -n 4 ${output}/bin/space_converter -h
+```
+
+Continue with [How to Use SpaceConverter](How-to-Use-SpaceConverter).
+
 ## Notes
 
-- Adjust library versions or paths if your local setup differs.
-- If errors occur during OpenMP linking on macOS, double-check the libomp path and CMake variables.
-- After installation, see the [How to Use](usage-guide) for execution instructions.
+- If OpenMP fails to link, check the `libomp` path and the `OpenMP_*` variables.
+- The macOS script in the repository takes the Blender libraries from a CyclesPhi checkout (`src/cyclesphi/lib/macos_arm64`); any set of Blender libraries works if `OPENVDB_VERSION` matches it.

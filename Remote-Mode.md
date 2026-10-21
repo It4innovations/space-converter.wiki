@@ -1,67 +1,68 @@
-# How to Run SpaceConverter in Remote Mode (Remote Means Remote Rendering)
+# Remote Mode (rendering with CyclesPhi on the cluster)
 
-This mode is similar to running **SpaceConverter** in Local mode — see [Local Mode](local_mode).
+Remote mode works like [Local Mode](Local-Mode), but the extracted volume never comes to your PC. It goes to **`cyclesphi_space`**, a [CyclesPhi](https://github.com/It4innovations/cyclesphi) render server with a SpaceConverter extension. CyclesPhi renders the volume on the cluster and streams only the rendered images to Blender, where the **BRaaS-HPC RenderEngine** add-on displays them in the viewport. This suits datasets whose volumes are too large to transfer.
 
-The key difference is that Remote mode also utilizes the remote **CyclesPhi** renderer (see [CyclesPhi repository](https://github.com/It4innovations/cyclesphi.git)), which includes an extension for communication with both **BSpace** and **SpaceConverter**.
+The components:
 
-## Step 1: Start **SpaceConverter** on a Remote Node
+| Component | Where | Repository |
+|---|---|---|
+| `space_converter` | cluster, next to the data | [space-converter](https://github.com/It4innovations/space-converter) |
+| `cyclesphi_space` | cluster (render nodes) | [cyclesphi](https://github.com/It4innovations/cyclesphi) |
+| BSPACE add-on | Blender on your PC | `blender_addons/bspace` in this repository |
+| BRaaS-HPC RenderEngine add-on | Blender on your PC | [braas-hpc-renderengine-addon](https://github.com/It4innovations/braas-hpc-renderengine-addon) |
+| BRaaS-HPC RenderEngine library (client/server TCP, camera and pixel transfer, used by the add-on and by CyclesPhi) | both sides | [braas-hpc-renderengine](https://github.com/It4innovations/braas-hpc-renderengine) |
 
-First, run **SpaceConverter** on a remote machine (e.g., a node named `nodeX`) using a specific port (e.g. `7000`) - see [Command Line Usage](usage-guide/how-to-use#command-line-usage).
+and their connections:
 
-## Step 2: Launch **CyclesPhi** with Space Extension
+| From | To | Port |
+|---|---|---|
+| BSPACE add-on | `cyclesphi_space` | `--space-port` |
+| `cyclesphi_space` | `space_converter` | `--space-server`, `--space-server-port` (= the converter's `--port`) |
+| BRaaS-HPC RenderEngine add-on | `cyclesphi_space` | `--port` |
 
-On the machine that will perform the rendering, launch `cyclesphi_space` with parameters like:
+## Step 1: Start SpaceConverter on a remote node
+
+Start `space_converter` in server mode on a node (here `nodeX`) with a known port, for example `--port 7000` (see [How to Use SpaceConverter](How-to-Use-SpaceConverter#run-modes)).
+
+## Step 2: Start `cyclesphi_space`
+
+`cyclesphi_space` is built from CyclesPhi with `-DWITH_SPACE_CONVERTER=ON`, pointing CMake at the installed SpaceConverter package (`-Dspace_converter_DIR=<install>/lib64/cmake/space_converter`). On the rendering machine:
 
 ```bash
-./cyclesphi_space --port 8000 --space-port 5000 --space-server nodeX --space-server-port 7000
+export CYCLES_VOLUME_GEOM=<volume object in the scene>
+export CYCLES_VOLUME_ATTR=density
+./cyclesphi_space --scene scene.xml --port 8000 --space-port 5000 --space-server nodeX --space-server-port 7000
 ```
 
-Here’s what the parameters mean:
+- `--space-server nodeX`, `--space-server-port 7000`: where `space_converter` runs (defaults `localhost` and `7000`).
+- `--space-port 5000`: where BSPACE connects (default `7001`).
+- `--port 8000`: where the BRaaS-HPC RenderEngine add-on connects.
+- `--scene`: the Cycles XML scene to render, including the camera, lights and the volume material. `CYCLES_VOLUME_GEOM` and `CYCLES_VOLUME_ATTR` name the volume object and attribute that every received grid replaces. The new grid is used from the next render request.
 
-- `--space-server nodeX`: The hostname where **SpaceConverter** is running.
-- `--space-server-port 7000`: The port used by **SpaceConverter**.
-- `--port 8000`: The port for **CyclesPhi** rendering (used by the **CyclesPhi** addon in Blender).
-- `--space-port 5000`: The port for BSpace communication.
+Use SSH tunnels for the ports you need to reach from your PC, as in [Local Mode](Local-Mode#step-2-connect-to-the-server).
 
-Once launched, **CyclesPhi** will listen:
+## Step 3: Connect BSPACE
 
-- On port `8000` for rendering requests from Blender's **CyclesPhi** addon.
-- On port `5000` for connections from the **BSpace** addon.
+In the BSPACE panel set **Server** and **Port** to `cyclesphi_space`'s `--space-port` (or the local end of its tunnel), then **Connect** and **Extract Data** as in local mode ([add-on guide](How-to-Use-BSPACE-Add‐on)). The extracted grid stays on the cluster; Blender shows the extracted region as the wireframe box `BSPACE_INTERACTIVE_BBOX`.
 
-## Step 3: Connect via **BSpace** Addon
+## Step 4: Render with the BRaaS-HPC RenderEngine add-on
 
-The usage and controls of the BSpace addon are the same as in Local mode (see [Local Mode](developer-guide/application_workflow_overview/local_mode)).
+Install the add-on from its [releases](https://github.com/It4innovations/braas-hpc-renderengine-addon/releases) (requirements and preferences are described in its README), then:
 
-## Step 4: Set Up **CyclesPhi** in Blender
+1. In **Render Properties** select the render engine **BRaaS-HPC**.
+2. In its **Server** section set **Server** and **Port** to `cyclesphi_space`'s `--port` (or the local end of its tunnel).
+3. Switch the 3D Viewport to **Rendered** shading. The add-on connects, sends the camera, and shows the frames rendered by CyclesPhi, with the remote and local frame rates.
 
-After installing the **CyclesPhi** addon:
+**Load BBox** creates a box object with the extent of the volume reported by the server. **Command Script** can name a Blender text block whose commands are sent to the render server.
 
-1. Select **CyclesPhi** as the renderer in Blender’s standard render settings menu.
-2. Check that the port number is correct.
-3. Enable interactive rendering in the 3D viewport.
+## Remote Mode Overview
 
-## BBOX and Material Setup for Remote Rendering
+![Remote mode workflow](uploads/bb0f345f05962a140550eae78d61b91a/spaceconverter_mode_remote.png)
 
-In remote mode, rendering is based on a special `BBOX` object that holds the current material/shader mapping. While materials can be modified interactively, you must first assign the chosen material to the `BBOX` in the **CyclesPhi** renderer section. Once assigned, the material is sent to the remote **CyclesPhi** instance for rendering.
+### Workflow Description
 
-For more detailed information on the remote mode workflow, see the section below. Additional documentation about **CyclesPhi** with the Space extension is available [CyclesPhi Wiki](https://github.com/It4innovations/cyclesphi/-/wikis/home).
+On **HPC cluster 1** the simulation data is **loaded** in parallel by the MPI ranks, **voxelized** (sparse or dense, CPU or GPU), and **reduced** to one grid, as in local mode. The result is **converted** to OpenVDB, or to NanoVDB when the converter runs with `--nanovdb`, and sent over TCP.
 
-# Remote Mode Overview
+On the **user's PC**, the BSPACE add-on is the interface for choosing what to extract. The BSPACE extension of CyclesPhi connects the two sides: it passes the requests from BSPACE to SpaceConverter and receives the volume.
 
-![spaceconverter_mode_remote](uploads/bb0f345f05962a140550eae78d61b91a/spaceconverter_mode_remote.png)
-
-## Workflow Description
-
-The workflow begins in HPC Cluster 1, where raw simulation data in GADGET or CHANGA particle format is loaded in parallel across multiple nodes during the Loading (particles) stage. This parallelism (MPI) allows for efficient handling of large-scale datasets.
-
-Once loaded, the data proceeds to the Voxelization stage, where each node converts the particle-based data into a volumetric format. The output of this stage is either in NanoVDB or a dense volume format. The voxel data is then passed to the Reducing stage, where it is aggregated across nodes to produce a more compact, unified representation. The reduced output also remains in either NanoVDB or dense format.
-
-After reduction, the data enters the Conversion stage, where it is transformed into the NanoVDB format for portability and rendering. This converted data is then transmitted via TCP to the next stage of the pipeline.
-
-On the User PC, the workflow includes several components designed to enable visualization, GUI interaction, and rendering. The GUI component, using a tool called [**BSpace**](usage-guide/bspace), allows the user to explore the data interactively. At the same time, a Shader Editor—enhanced by an **XMLMaterial** addon—lets users design and export rendering shaders in XML format (see [CyclesPhi:XMLMaterial Wiki](https://github.com/It4innovations/-/wikis/usage-guide/xmlmaterial_addon)).
-
-The **BSpace** extension of **CyclesPhi** acts as a bridge between the GUI and rendering systems, sending both the volume data (from the HPC cluster) and the user-defined shader (XML) to a remote rendering service over TCP.
-
-This rendering service is handled on HPC Cluster 2, which is optimized for rendering tasks. The Importing module receives the NanoVDB data and prepares it for the rendering stage. In the Rendering stage, the NanoVDB volume is processed along with the shader (XML) definitions, and the resulting rendered image is sent back to the User PC.
-
-On the user’s side, **CyclesPhi**—a customized Blender rendering addon—is used to handle and display the rendered image, completing the workflow with final Visualization of the volumetric data.
+On **HPC cluster 2** (which can be the same cluster), CyclesPhi **imports** the volume into the XML scene and **renders** it. The rendered images are streamed back over the BRaaS-HPC RenderEngine connection and displayed in Blender's viewport by the BRaaS-HPC RenderEngine add-on.

@@ -1,51 +1,50 @@
-# How to Run SpaceConverter in Local Mode (Local Means Local Rendering)
+# Local Mode (rendering in Blender on your PC)
 
-In the section [Command-Line Usage](how-to-use#command-line-usage), you can find all parameters for launching the application.
+In local mode SpaceConverter runs where the data is (usually a cluster), and every extracted volume is sent over TCP to Blender on your PC, which renders it with EEVEE or Cycles. Only the extracted grid travels over the network, not the simulation data.
 
-If neither `--info` nor `--export-data` is specified, **SpaceConverter** will start and begin listening on a port defined by the `--port` parameter (default is `7000`).
+## Step 1: Start SpaceConverter as a server
 
-After launching Blender with the Space addon (see [**BSpace**](bspace)), go to the 3D Viewport, where the `BSPACE` panel is located.
-
-If **SpaceConverter** is running on a remote cluster with login nodes, you first need to create an SSH tunnel using the command:
+Run `space_converter` without `--info` and `--export-data`; it loads the dataset and then listens on `--port` (default `5000`):
 
 ```bash
-ssh -L 5000:node:7000 user@login.cluster
+srun -n 128 space_converter --data-type GADGET --gadget-file data/snap_091 \
+    --max-mem-size 100000 --buffer-size 150.0 --part-alloc-factor 1.2 --output-path out --port 5000
 ```
 
-Here:
+See [How to Use SpaceConverter](How-to-Use-SpaceConverter) for all options. Command-line options that the add-on cannot set (for example `--nanovdb`, `--radius-const`, `--calc-radius-neigh`) apply to every request.
 
-- `5000` is the local port, which should be set in the **BSpace** addon.
-- `7000` is the remote port specified when starting **SpaceConverter** using `--port 7000`.
+## Step 2: Connect to the server
 
-In the `Remote Settings` section of the `BSPACE` panel, check the server address and port to ensure they match the **SpaceConverter** instance.
+If your PC can reach the compute node directly, use the node's host name in the add-on. On clusters where only the login nodes are reachable, open an SSH tunnel through a login node:
 
-To connect **BSpace** to **SpaceConverter**:
+```bash
+ssh -L 5000:NODE:5000 user@login.cluster
+```
 
-1. Go to the `Connection` section.
-2. Click the `Connect` button.
+- the first `5000` is the local port, which you enter in BSPACE (with Server `localhost`);
+- `NODE:5000` is the compute node running `space_converter` and its `--port`.
 
-After connecting, the `Extract` tab will show an overview of the loaded dataset. A `BBOX` object will be created for selecting the data. Once you click `Extract`, the workflow will start in `local mode` (with local rendering).
+## Step 3: Extract data in Blender
 
-After data extraction, the data is saved to the directory specified in `Local Settings: Temp` section, and it appears in the helper table under `Select VDB`.
+1. In the 3D Viewport open the sidebar (**N**) and the **BSPACE** tab ([add-on guide](How-to-Use-BSPACE-Add‐on)).
+2. In **Remote Settings** check **Server** and **Port** (`localhost` and `5000` with the tunnel above).
+3. Click **Set World Environment**, then **Connect**. The **Extract** list fills with the dataset's Type – Block pairs.
+4. Select an entry, choose the extraction options and click **Extract Data**.
 
-You can view the data using either the Eevee or Cycles renderers. The standard Shader Editor can be used to modify the material. Information about the dataset can be found in the Properties panel of the selected object (standard Blender tab).
+The volume is written to the **Temp** folder, imported as a Volume object with a ready-made material, and listed under **Select VDB**. You can view it with EEVEE or Cycles and edit the material in the Shader Editor; the extraction parameters are stored in the object's custom properties. To look at a smaller region in more detail, move or scale `BSPACE_BBOX`, raise **Grid Dim** and extract again.
 
-# Local Mode Overview
+## Local Mode Overview
 
-![spaceconverter_mode_local](uploads/cc6d1f7d355d70f9f25466a1ed0af3bd/spaceconverter_mode_local.png)
+![Local mode workflow](uploads/cc6d1f7d355d70f9f25466a1ed0af3bd/spaceconverter_mode_local.png)
 
-## Description
+### Workflow Description
 
-The workflow begins on an HPC (High-Performance Computing) Cluster, where raw simulation data, typically in the GADGET or CHANGA particle formats, is first loaded across multiple compute nodes. This stage is referred to as the Loading (particles) step, where each node handles a portion of the input data in parallel to optimize for large-scale datasets.
+The workflow starts on an HPC cluster, where the simulation data (particles, or the cells of a grid or AMR code, read by one of the [supported readers](Supported-Data-Formats)) is **loaded** in parallel: each MPI rank reads part of the input.
 
-Once the particle data is loaded, it proceeds to the Voxelization stage. In this step, the particle data is converted into volumetric grid representations—also known as voxels—on each compute node. The voxelized output can be produced in several formats, including NanoVDB, OpenVDB, and dense grid structures, depending on the intended downstream usage.
+In the **voxelization** stage each rank converts its particles into a volume grid, either sparse (one voxel per particle) or dense (particles splatted with an SPH kernel), on the CPU or the GPU. The **reducing** stage merges the partial grids of all ranks into one grid on rank 0.
 
-Following voxelization, the data enters the Reducing stage, where it is aggregated or consolidated across nodes. This reduction step ensures that the voxel data from different nodes is merged efficiently, resulting in a unified volume dataset that remains in either NanoVDB, OpenVDB, or dense format.
+Rank 0 then **converts** the result into OpenVDB (or NanoVDB, with `--nanovdb`) and sends it over TCP to the user's PC.
 
-The next step is Conversion, which takes place on a single node. Here, the reduced volume data is transformed into a final format suitable for transfer and visualization, specifically NanoVDB or OpenVDB. After this conversion, the data is sent via TCP to the user’s local machine for further use.
+On the PC, BSPACE writes the received file, **converts** NanoVDB to OpenVDB if needed (with `nano2vdb`), and **imports** it into Blender. The user explores the data in the BSPACE panel and **renders** it with EEVEE or Cycles.
 
-On the User PC, the workflow continues with optional additional Conversion, allowing users to switch between NanoVDB and OpenVDB formats based on their preferred visualization tools. The data can then be Imported into a visualization environment using the OpenVDB format.
-
-For interactive exploration, the user can utilize the BSpace GUI, which provides a graphical interface for viewing and manipulating volumetric data. For high-quality visual output, the user can initiate Visualization (Rendering) using Cycles, the rendering engine integrated with Blender. This rendering step specifically utilizes the NanoVDB format for optimized performance and quality.
-
-Throughout the process, the system ensures efficient handling of large-scale volumetric simulation data, from initial loading and voxelization on an HPC cluster to final visualization and rendering on a user’s local machine.
+Nothing has to be written on the cluster: each request is converted in memory and sent directly to Blender.

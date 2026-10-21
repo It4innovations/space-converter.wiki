@@ -1,205 +1,84 @@
-# Setting Up the SpaceConverter Directory Structure on Windows
+# Windows Installation
 
-Follow these steps to set up the necessary directory structure and clone the SpaceConverter repository on a Windows operating system.
+These steps build SpaceConverter on Windows with Visual Studio, CMake, Microsoft MPI and the precompiled Blender libraries. The repository has no Windows build script; the commands below are the manual equivalent of the Linux build.
 
-### 1. Create the main directory
+## 1. Directory layout and source
 
-First, create the main directory for the SpaceConverter project and navigate into it:
+In a **x64 Native Tools Command Prompt for VS**:
 
-```bash
+```bat
 mkdir %USERPROFILE%\space_converter
-cd %USERPROFILE%\space_converter
-```
-
-### 2. Create subdirectories
-
-Inside the main directory, create the following subdirectories: `src`, `build`, `install`, `data`, and `out`:
-
-```bash
+cd /d %USERPROFILE%\space_converter
 mkdir src build install data out
-```
-
-### 3. Clone the SpaceConverter repository
-
-Navigate to the `src` directory, clone the SpaceConverter repository, and initialize its submodules:
-
-```bash
 cd src
-git clone https://github.com/It4innovations/space-converter.git
-cd space_converter
+git clone --recursive https://github.com/It4innovations/space-converter.git
 ```
 
-These steps will set up the directory structure and clone the necessary code to start working on the SpaceConverter project.
+Use a path without spaces (avoid `C:\Program Files`).
 
----
+## 2. Prerequisites
 
-# Windows Installation Guide
-
-This guide describes how to build the **SpaceConverter** application on Windows using `CMake` and precompiled third-party libraries. The following steps are based on the `scripts/windows/build.cmd` script.
-
----
-
-## Prerequisites
-
-Make sure the following tools are installed:
-
-- [CMake](https://cmake.org/)
-- [Visual Studio 2019 or newer](https://visualstudio.microsoft.com/) with C++ workload
-- Git (optional, for cloning repositories)
-- Precompiled libraries from `Blender Cycles` or an equivalent source
+- [CMake](https://cmake.org/) 3.20 or newer
+- [Visual Studio 2019 or newer](https://visualstudio.microsoft.com/) with the C++ workload (OpenMP comes from MSVC's LLVM OpenMP runtime, `/openmp:llvm`)
+- [Git](https://git-scm.com/) with [Git LFS](https://git-lfs.com)
 - Microsoft MPI
 
-### Installing MPI on Windows
+### Microsoft MPI
 
-This guide provides step-by-step instructions for installing MPI (Message Passing Interface) on a Windows operating system.
+1. Download both the runtime (`msmpisetup.exe`) and the SDK (`msmpisdk.msi`) from the [Microsoft MPI page](https://learn.microsoft.com/en-us/message-passing-interface/microsoft-mpi).
+2. Install both.
+3. Check the installation in a new Command Prompt: `mpiexec -help` prints the usage.
 
-**Step 1: Download Microsoft MPI**
-1. Visit the [Microsoft MPI download page](https://docs.microsoft.com/en-us/message-passing-interface/microsoft-mpi).
-2. Download the latest version of Microsoft MPI (MS-MPI) installer.
+### Blender libraries (OpenVDB, TBB, Boost)
 
-**Step 2: Install Microsoft MPI**
-1. Locate the downloaded installer file (e.g., `msmpisetup.exe`).
-2. Double-click the installer file to start the installation process.
-3. Follow the on-screen instructions to complete the installation.
-
-**Step 3: Verify Installation**
-
-1. Open the Command Prompt.
-2. Type the following command and press Enter:
-
-    ```bash
-    mpiexec -help
-    ```
-
-3. If the installation was successful, you should see the MPI execution help menu.
-
-### External libraries (Blender Cycles)
-
-```bash
-cd ~/space_converter/install
-git clone -b blender-v4.2-release https://projects.blender.org/blender/lib-windows_x64.git
+```bat
+cd /d %USERPROFILE%\space_converter\install
+git lfs clone -b blender-v4.5-release https://projects.blender.org/blender/lib-windows_x64.git
 ```
 
-This command clones the specified branch (`blender-v4.2-release`) of the repository into a new directory named `lib-windows_x64`.
+## 3. Configure
 
----
-
-## Build Instructions
-
-### 1. Define key directories
-
-Open a Command Prompt and set the following environment variables:
-
-```bash
+```bat
+cd /d %USERPROFILE%\space_converter
 set ROOT_DIR=%CD%
 set lib_dir=%ROOT_DIR%\install
-set output=%ROOT_DIR%\install\space_converter
-set src=%ROOT_DIR%\src
 set CYCLES_DIR_LIB=%lib_dir%\lib-windows_x64
-```
+set output=%ROOT_DIR%\install\space_converter
 
-- `ROOT_DIR` sets the current directory.
-- `lib_dir` specifies where the third-party libraries are located.
-- `output` is the target path where the app will be installed.
-- `src` is the source code directory.
-- `CYCLES_DIR_LIB` points to the precompiled library set (TBB, OpenVDB, Boost, etc.).
-
-### 2. Create the build directory
-
-Create a dedicated build folder if it doesn't exist and change directory into it:
-
-```bash
 if not exist %ROOT_DIR%\build\space_converter mkdir %ROOT_DIR%\build\space_converter
 cd /d %ROOT_DIR%\build\space_converter
+
+cmake %ROOT_DIR%\src\space-converter ^
+    -DTBB_INCLUDE_DIRS=%CYCLES_DIR_LIB%\tbb\include ^
+    -DOPENVDB_INCLUDE_DIRS=%CYCLES_DIR_LIB%\openvdb\include ^
+    "-DOPENVDB_LIBRARIES=%CYCLES_DIR_LIB%\openvdb\lib\openvdb.lib;%CYCLES_DIR_LIB%\tbb\lib\tbb.lib" ^
+    -DOPENVDB_VERSION=12 ^
+    -DZSTD_LIBRARIES=%CYCLES_DIR_LIB%\zstd\lib\zstd.lib ^
+    -DBOOST_INCLUDE_DIRS=%CYCLES_DIR_LIB%\boost\include ^
+    -DCMAKE_INSTALL_PREFIX=%output%
 ```
 
-### 3. Configure CMake options
+- `OPENVDB_VERSION` is the major version of the OpenVDB in the libraries (`openvdb\include\openvdb\version.h`; 12 for Blender 4.5).
+- If the linker asks for Boost libraries, add `-DBOOST_LIBRARIES=...` with the `boost_iostreams-*.lib` and `boost_regex-*.lib` files from `%CYCLES_DIR_LIB%\boost\lib`; their names depend on the Boost and compiler versions.
+- Optional readers are enabled as on Linux (see [Linux Installation](Linux-Installation#4-configure)).
 
-Set the base path for the CMake project:
+## 4. Build and install
 
-```bash
-set make_d=%src%\space_converter
+```bat
+cmake --build . --config Release -j 8
+cmake --build . --target install --config Release
 ```
 
-Add include and library paths:
+## 5. Copy the runtime DLLs
 
-```bash
-set make_d=%make_d% -DTBB_INCLUDE_DIRS=%CYCLES_DIR_LIB%\tbb\include
-set make_d=%make_d% -DOPENVDB_INCLUDE_DIRS=%CYCLES_DIR_LIB%\openvdb\include
-set make_d=%make_d% -DOPENVDB_LIBRARIES=%CYCLES_DIR_LIB%\openvdb\lib\openvdb.lib;%CYCLES_DIR_LIB%\tbb\lib\tbb.lib
-set make_d=%make_d% -DOPENVDB_VERSION=11
-```
-
-Links to OpenVDB and TBB headers/libraries for volumetric rendering.
-
-```bash
-set make_d=%make_d% -DZSTD_LIBRARIES=%CYCLES_DIR_LIB%\zstd\lib\zstd.lib
-```
-
-Links to the Zstandard compression library.
-
-```bash
-set make_d=%make_d% -DBOOST_INCLUDE_DIRS=%CYCLES_DIR_LIB%\boost\include
-set make_d=%make_d% -DBOOST_LIBRARIES=%CYCLES_DIR_LIB%\boost\lib\boost_iostreams-vc142-mt-x64-1_82.lib;%CYCLES_DIR_LIB%\boost\lib\boost_regex-vc142-mt-x64-1_82.lib
-```
-
-Links required Boost libraries.
-
-### 4. Configure simulation options
-
-```bash
-set make_d=%make_d% -DGADGET_READ_ID=OFF
-set make_d=%make_d% -DGADGET_MAX_HSML=ON
-```
-
-- `GADGET_READ_ID=OFF`: disables reading particle IDs.
-- `GADGET_MAX_HSML=ON`: enables maximum number of reading values for GADGET data (see `iofields::IO_HSML` in gadget source code).
-
-### 5. Define install path
-
-```bash
-set make_d=%make_d% -DCMAKE_INSTALL_PREFIX=%output%
-```
-
-Sets the installation destination.
-
-### 6. Run CMake configuration
-
-Initialize the build system using all defined options:
-
-```bash
-cmake %make_d%
-```
-
-### 7. Build and install the application
-
-Build the application using the Release configuration and install it into the specified output directory:
-
-```bash
-echo "************************* build"
-cmake --build . --config Release -j8
-
-echo "************************* install"
-cmake --build . --target install --config Release -j8
-```
-
-- `-j8` runs 8 parallel build jobs; adjust based on your CPU.
-
-### 8. Copy runtime DLLs
-
-Copy the required runtime DLLs for OpenVDB and TBB to the output bin folder to ensure the executable can run independently:
-
-```bash
+```bat
 copy %CYCLES_DIR_LIB%\openvdb\bin\openvdb.dll %output%\bin
 copy %CYCLES_DIR_LIB%\tbb\bin\*.dll %output%\bin
 ```
 
----
+Then `mpiexec -n 4 %output%\bin\space_converter.exe -h` should print the usage. Continue with [How to Use SpaceConverter](How-to-Use-SpaceConverter).
 
 ## Notes
 
-- Ensure your paths do not contain spaces (e.g., avoid using `C:\Program Files` for the project root).
-- You may modify the CMake generator (`-G`) if you're using a non-default Visual Studio version.
-- The Boost `.lib` filenames might need adjustment depending on your Boost version and compiler.
-- If you receive errors related to missing DLLs when running the app, verify that the copied `.dll` files are present in `output\bin`.
-- After installation, see the [How to Use](usage-guide) for execution instructions.
+- To use a different Visual Studio version, pass a generator with `-G`.
+- If `space_converter.exe` reports missing DLLs, check that the copied `.dll` files are in `%output%\bin`.

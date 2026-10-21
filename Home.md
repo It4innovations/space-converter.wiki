@@ -1,28 +1,36 @@
 # Space Converter
 
-**SpaceConverter** is an application designed for handling simulation data in Astronomy and Cosmology. It provides tools to efficiently process and convert large-scale simulation outputs into formats optimized for visualization and rendering.
+**SpaceConverter** turns astrophysical and cosmological simulation output into volumetric OpenVDB/NanoVDB grids that Blender and the Cycles renderer can display. It runs on anything from a laptop to many HPC nodes, either as a batch converter that writes files or as a TCP server that the **BSPACE** Blender add-on drives interactively.
 
 ## Key Features
 
-- **Support for GADGET and ChaNGa data**  
-  Specialized importers for commonly used cosmological simulation formats.
+- **Particle and grid input.** Readers for OpenGADGET3 (GADGET), ChaNGa (Tipsy and NChilada), HACC (GenericIO and binary), iPIC3D (HDF5), PLUTO (VTK), RAMSES (AMR, particles and sinks), BHAC, the Einstein Toolkit (Carpet HDF5) and GRACE. See [Supported Data Formats](Supported-Data-Formats).
+- **Particle-to-voxel conversion.** Sparse grids, or dense grids deposited with cubic, quintic or Wendland C2–C8 SPH kernels and several density normalizations. Per-particle radii can come from the data, a constant, or a k-nearest-neighbour search.
+- **OpenVDB, NanoVDB and more.** Output as OpenVDB or NanoVDB, plus raw/VTK dense grids and raw/VDB-points/VTK particle exports.
+- **Parallel.** MPI across nodes and OpenMP within a node, with optional NVIDIA (CUDA) and AMD (HIP) GPU acceleration, including GPU-aware MPI.
+- **Interactive workflow in Blender.** The BSPACE add-on connects to a running converter, lists the particle types and data blocks, and imports the extracted volume with a ready-made material. In remote mode the grid goes straight to the **CyclesPhi** renderer on the cluster instead.
+- **Animation.** Ranges of snapshots, one MPI rank per frame, written as separate files or merged.
 
-- **SPH to OpenVDB Conversion**  
-  High-performance conversion of Smoothed Particle Hydrodynamics (SPH) simulation outputs into volumetric OpenVDB files.
+## Getting Started
 
-- **Optimized for Blender**  
-  Seamless integration with Blender and the Cycles rendering engine.
+1. Build SpaceConverter: [Installation Guide](Installation-Guide).
+2. Check which data types and options you need: [Supported Data Formats](Supported-Data-Formats) and [How to Use SpaceConverter](How-to-Use-SpaceConverter).
+3. Install the Blender add-on: [How to Use BSPACE](How-to-Use-BSPACE-Add‐on).
+4. Pick a workflow: [Local Mode](Local-Mode) (render in Blender on your PC) or [Remote Mode](Remote-Mode) (render with CyclesPhi on the cluster).
 
-- **MPI-Based Parallelization**  
-  Scales efficiently across multiple CPU nodes in HPC environments.
-
-- **High-Quality Output**  
-  Rapid preparation of detailed, high-resolution volumetric datasets ready for rendering and visualization.
+Developer documentation (architecture, protocol, test plans) is in the [docs/](https://github.com/It4innovations/space-converter/tree/main/docs) folder of the repository; see also the [Developer Guide](Developer-Guide).
 
 ---
+
+## License
+
+SpaceConverter and the BSPACE add-on are released under the GNU General Public License, version 3 or later (GPL-3.0-or-later). Third-party components (OpenVDB/NanoVDB, c-blosc, nanoflann, cudaKDTree, GenericIO, SZ and others) keep their own licenses; see the [README](https://github.com/It4innovations/space-converter#license).
+
 ## References
 
-Giuliano Taffoni, et.al.: "Redesign of astrophysical codes for exascale computing: the SPACE experience," Proc. SPIE 13101, Software and Cyberinfrastructure for Astronomy VIII, 131010X (25 July 2024); https://doi.org/10.1117/12.3020361
+- Jaros, M., Strakos, P., Barbosa, J., Riha, L., and Rizzi, S. (2026). [Visualizing the Cosmos: Bridging Astrophysical Simulations with Volume Rendering](https://doi.org/10.2312/visgap.20261003). VisGap 2026.
+- Jaroš, M., Strakoš, P., & Riha, L. (2026). SpaceConverter: Scientific Simulation Visualization Gallery [Video recording]. Zenodo. https://doi.org/10.5281/zenodo.23394314
+- Taffoni, G., et al. (2024). [Redesign of astrophysical codes for exascale computing: the SPACE experience](https://doi.org/10.1117/12.3020361). Proc. SPIE 13101, Software and Cyberinfrastructure for Astronomy VIII, 131010X.
 
 ---
 
@@ -31,7 +39,3 @@ Giuliano Taffoni, et.al.: "Redesign of astrophysical codes for exascale computin
 This work was supported by the SPACE project under grant agreement No 101093441. The project is supported by the European High-Performance Computing Joint Undertaking and its members (including top-up funding by the Ministry of Education, Youth and Sports of the Czech Republic ID: MC2304).
 
 This work was also supported by the Ministry of Education, Youth and Sports of the Czech Republic through the e-INFRA CZ (ID:90254).
-
----
-
-Explore the [Installation Guide](installation-guide), [Usage Guide](usage-guide), and [Developer Guide](developer-guide) to get started.

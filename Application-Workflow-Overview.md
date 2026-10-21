@@ -1,7 +1,10 @@
-In this section, we describe two modes (Local, Remote) for running the **SpaceConverter** application. The main difference between the modes is that in the Remote mode, the Cycles renderer runs on a remote system, such as a cluster.
+# Application Workflow Overview
 
-The advantage of remote mode is that the data remains on the remote cluster or PC and is not downloaded to the user's local machine. This allows for the processing of larger astrophysical datasets. Throughout the entire process, the data is not saved to any storage—neither locally nor remotely—which speeds up the data visualization workflow.
+SpaceConverter can be used from Blender in two modes. In both, `space_converter` runs as a server next to the data, and the BSPACE add-on decides what to extract. They differ in where the volume is rendered:
 
-Modes of **SpaceConverter**:
-- [Local Mode](local-mode)
-- [Remote Mode](remote-mode)
+- [Local Mode](Local-Mode): the extracted volume is sent to Blender on the user's PC and rendered there with EEVEE or Cycles.
+- [Remote Mode](Remote-Mode): the extracted volume goes to the CyclesPhi render server on a cluster; only the rendered images reach the PC, where the [BRaaS-HPC RenderEngine add-on](https://github.com/It4innovations/braas-hpc-renderengine-addon) shows them in the viewport.
+
+In remote mode the data stays on the clusters, so much larger volumes can be explored. In both modes each request is converted in memory and sent directly to its destination, without writing files on the cluster, which keeps the turnaround short.
+
+For batch conversion without Blender (writing OpenVDB/NanoVDB files), see [How to Use SpaceConverter](How-to-Use-SpaceConverter).
